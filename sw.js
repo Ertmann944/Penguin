@@ -1,0 +1,65 @@
+// Offline worker. It only ever touches app files and map tiles.
+// Trip data and tickets live in IndexedDB, which this file never opens.
+const VERSION = "6b162ec0ebcf"
+const FILES = ["./apple-touch-icon.png","./assets/MapCanvas-Bp8PX4d-.css","./assets/MapCanvas-CMyxGJDX.js","./assets/full-kgfja8ii.js","./assets/index-CKgi0tfz.js","./assets/index-CzcL5rTs.css","./assets/maplibre-gl-worker-nLUNR9hF.js","./assets/pdf-Dtn7RWci.js","./assets/pdf.worker.min-B5Yc7dP4.mjs","./assets/zxing_full-Dqvh9ZaH.wasm","./icon-192.png","./icon-512.png","./icon-maskable.png","./icon.svg","./index.html","./manifest.webmanifest","./pdfjs/standard_fonts/FoxitDingbats.pfb","./pdfjs/standard_fonts/FoxitFixed.pfb","./pdfjs/standard_fonts/FoxitFixedBold.pfb","./pdfjs/standard_fonts/FoxitFixedBoldItalic.pfb","./pdfjs/standard_fonts/FoxitFixedItalic.pfb","./pdfjs/standard_fonts/FoxitSerif.pfb","./pdfjs/standard_fonts/FoxitSerifBold.pfb","./pdfjs/standard_fonts/FoxitSerifBoldItalic.pfb","./pdfjs/standard_fonts/FoxitSerifItalic.pfb","./pdfjs/standard_fonts/FoxitSymbol.pfb","./pdfjs/standard_fonts/LiberationSans-Bold.ttf","./pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf","./pdfjs/standard_fonts/LiberationSans-Italic.ttf","./pdfjs/standard_fonts/LiberationSans-Regular.ttf","./pdfjs/wasm/jbig2.wasm","./pdfjs/wasm/openjpeg.wasm","./pdfjs/wasm/qcms_bg.wasm"]
+const APP_CACHE = `app-${VERSION}`
+const TILE_CACHE = 'map-viewed'
+const TILE_HOST = 'tiles.openfreemap.org'
+const MAX_TILES = 800
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(APP_CACHE).then((cache) => cache.addAll(FILES.map((url) => new Request(url, { cache: 'reload' })))),
+  )
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('app-') && key !== APP_CACHE).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
+  )
+})
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'activate-update') self.skipWaiting()
+})
+
+async function trimTiles(cache) {
+  const keys = await cache.keys()
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_TILES)).map((key) => cache.delete(key)))
+}
+
+// Keeps only map pieces the person actually looked at. Nothing is downloaded in advance.
+async function viewedMap(event) {
+  const cache = await caches.open(TILE_CACHE)
+  const saved = await cache.match(event.request)
+  const isTile = /\.(pbf|png|webp)$/.test(new URL(event.request.url).pathname)
+  if (saved && isTile) return saved
+  try {
+    const response = await fetch(event.request)
+    if (response.ok) {
+      event.waitUntil(cache.put(event.request, response.clone()).then(() => trimTiles(cache)).catch(() => undefined))
+    }
+    return response
+  } catch (error) {
+    if (saved) return saved
+    throw error
+  }
+}
+
+async function appFile(request) {
+  const cache = await caches.open(APP_CACHE)
+  const key = request.mode === 'navigate' ? './index.html' : request
+  const saved = await cache.match(key, { ignoreSearch: true })
+  return saved ?? fetch(request)
+}
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event
+  if (request.method !== 'GET') return
+  const url = new URL(request.url)
+  if (url.hostname === TILE_HOST) event.respondWith(viewedMap(event))
+  else if (url.origin === self.location.origin) event.respondWith(appFile(request))
+})
