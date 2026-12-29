@@ -1,10 +1,10 @@
 // Offline worker. It only ever touches app files and map tiles.
 // Trip data and tickets live in IndexedDB, which this file never opens.
-const VERSION = "78e97b790aa8"
-const FILES = ["./apple-touch-icon.png","./assets/MapCanvas-D7_J-eJ8.js","./assets/RouteCanvas-CtxQlnAp.js","./assets/alegreya-latin-ext-wght-normal-Dfbk2pVl.woff2","./assets/alegreya-latin-wght-normal-D7reEAfU.woff2","./assets/full-kgfja8ii.js","./assets/index-6BCGJ5UC.js","./assets/index-B4BvNOVA.css","./assets/map-style-Bp8PX4d-.css","./assets/map-style-Go7naVUR.js","./assets/maplibre-gl-worker-nLUNR9hF.js","./assets/pdf-Dtn7RWci.js","./assets/pdf.worker.min-B5Yc7dP4.mjs","./assets/rubik-latin-ext-wght-normal-CdgcdyM0.woff2","./assets/rubik-latin-wght-normal-BGr5iPY7.woff2","./assets/zxing_full-Dqvh9ZaH.wasm","./events/boat.jpg","./events/bus.jpg","./events/drinks.jpg","./events/event.jpg","./events/flight.jpg","./events/food.jpg","./events/free.jpg","./events/hotel.jpg","./events/museum.jpg","./events/shopping.jpg","./events/show.jpg","./events/sight.jpg","./events/tour.jpg","./events/train.jpg","./events/transfer.jpg","./icon-192.png","./icon-512.png","./icon-maskable.png","./index.html","./manifest.webmanifest","./pdfjs/standard_fonts/FoxitDingbats.pfb","./pdfjs/standard_fonts/FoxitFixed.pfb","./pdfjs/standard_fonts/FoxitFixedBold.pfb","./pdfjs/standard_fonts/FoxitFixedBoldItalic.pfb","./pdfjs/standard_fonts/FoxitFixedItalic.pfb","./pdfjs/standard_fonts/FoxitSerif.pfb","./pdfjs/standard_fonts/FoxitSerifBold.pfb","./pdfjs/standard_fonts/FoxitSerifBoldItalic.pfb","./pdfjs/standard_fonts/FoxitSerifItalic.pfb","./pdfjs/standard_fonts/FoxitSymbol.pfb","./pdfjs/standard_fonts/LiberationSans-Bold.ttf","./pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf","./pdfjs/standard_fonts/LiberationSans-Italic.ttf","./pdfjs/standard_fonts/LiberationSans-Regular.ttf","./pdfjs/wasm/jbig2.wasm","./pdfjs/wasm/openjpeg.wasm","./pdfjs/wasm/qcms_bg.wasm"]
+const VERSION = "0d1288bdf21e"
+const FILES = ["./apple-touch-icon.png","./assets/MapCanvas-BRH8oHDC.js","./assets/RouteCanvas-NxdHYSee.js","./assets/alegreya-latin-ext-wght-normal-Dfbk2pVl.woff2","./assets/alegreya-latin-wght-normal-D7reEAfU.woff2","./assets/full-kgfja8ii.js","./assets/index-Bkx8-G5l.css","./assets/index-DItfJBOv.js","./assets/map-style-BXNK2iEa.js","./assets/map-style-Bp8PX4d-.css","./assets/maplibre-gl-worker-nLUNR9hF.js","./assets/pdf-Dtn7RWci.js","./assets/pdf.worker.min-B5Yc7dP4.mjs","./assets/rubik-latin-ext-wght-normal-CdgcdyM0.woff2","./assets/rubik-latin-wght-normal-BGr5iPY7.woff2","./assets/zxing_full-Dqvh9ZaH.wasm","./events/boat.jpg","./events/bus.jpg","./events/drinks.jpg","./events/event.jpg","./events/flight.jpg","./events/food.jpg","./events/free.jpg","./events/hotel.jpg","./events/museum.jpg","./events/shopping.jpg","./events/show.jpg","./events/sight.jpg","./events/tour.jpg","./events/train.jpg","./events/transfer.jpg","./icon-192.png","./icon-512.png","./icon-maskable.png","./index.html","./manifest.webmanifest","./pdfjs/standard_fonts/FoxitDingbats.pfb","./pdfjs/standard_fonts/FoxitFixed.pfb","./pdfjs/standard_fonts/FoxitFixedBold.pfb","./pdfjs/standard_fonts/FoxitFixedBoldItalic.pfb","./pdfjs/standard_fonts/FoxitFixedItalic.pfb","./pdfjs/standard_fonts/FoxitSerif.pfb","./pdfjs/standard_fonts/FoxitSerifBold.pfb","./pdfjs/standard_fonts/FoxitSerifBoldItalic.pfb","./pdfjs/standard_fonts/FoxitSerifItalic.pfb","./pdfjs/standard_fonts/FoxitSymbol.pfb","./pdfjs/standard_fonts/LiberationSans-Bold.ttf","./pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf","./pdfjs/standard_fonts/LiberationSans-Italic.ttf","./pdfjs/standard_fonts/LiberationSans-Regular.ttf","./pdfjs/wasm/jbig2.wasm","./pdfjs/wasm/openjpeg.wasm","./pdfjs/wasm/qcms_bg.wasm"]
 const APP_CACHE = `app-${VERSION}`
 const TILE_CACHE = 'map-viewed'
-const TILE_HOST = 'tiles.openfreemap.org'
+const TILE_HOSTS = ['tiles.openfreemap.org', 'api.maptiler.com']
 const MAX_TILES = 800
 
 self.addEventListener('install', (event) => {
@@ -43,7 +43,7 @@ async function trimTiles(cache) {
 async function viewedMap(event) {
   const cache = await caches.open(TILE_CACHE)
   const saved = await cache.match(event.request)
-  const isTile = /\.(pbf|png|webp)$/.test(new URL(event.request.url).pathname)
+  const isTile = /\.(pbf|png|webp|jpg)$/.test(new URL(event.request.url).pathname)
   if (saved && isTile) return saved
   try {
     const response = await fetch(event.request)
@@ -68,6 +68,6 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   if (request.method !== 'GET') return
   const url = new URL(request.url)
-  if (url.hostname === TILE_HOST) event.respondWith(viewedMap(event))
+  if (TILE_HOSTS.includes(url.hostname)) event.respondWith(viewedMap(event))
   else if (url.origin === self.location.origin) event.respondWith(appFile(request))
 })
