@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Wayline travel companion",
-  "short_name": "Wayline",
+  "name": "Penguin travel companion",
+  "short_name": "Penguin",
   "description": "A private, offline travel companion.",
   "start_url": "./",
   "scope": "./",
