@@ -1,7 +1,7 @@
 // Offline worker. It only ever touches app files and map tiles.
 // Trip data and tickets live in IndexedDB, which this file never opens.
-const VERSION = "70035dcffd24"
-const FILES = ["./apple-touch-icon.png","./assets/MapCanvas-Bp8PX4d-.css","./assets/MapCanvas-CAL9F582.js","./assets/alegreya-latin-ext-wght-normal-Dfbk2pVl.woff2","./assets/alegreya-latin-wght-normal-D7reEAfU.woff2","./assets/full-kgfja8ii.js","./assets/index-BO3MbXun.js","./assets/index-Biv5fPwc.css","./assets/maplibre-gl-worker-nLUNR9hF.js","./assets/pdf-Dtn7RWci.js","./assets/pdf.worker.min-B5Yc7dP4.mjs","./assets/rubik-latin-ext-wght-normal-CdgcdyM0.woff2","./assets/rubik-latin-wght-normal-BGr5iPY7.woff2","./assets/zxing_full-Dqvh9ZaH.wasm","./icon-192.png","./icon-512.png","./icon-maskable.png","./icon.svg","./index.html","./manifest.webmanifest","./pdfjs/standard_fonts/FoxitDingbats.pfb","./pdfjs/standard_fonts/FoxitFixed.pfb","./pdfjs/standard_fonts/FoxitFixedBold.pfb","./pdfjs/standard_fonts/FoxitFixedBoldItalic.pfb","./pdfjs/standard_fonts/FoxitFixedItalic.pfb","./pdfjs/standard_fonts/FoxitSerif.pfb","./pdfjs/standard_fonts/FoxitSerifBold.pfb","./pdfjs/standard_fonts/FoxitSerifBoldItalic.pfb","./pdfjs/standard_fonts/FoxitSerifItalic.pfb","./pdfjs/standard_fonts/FoxitSymbol.pfb","./pdfjs/standard_fonts/LiberationSans-Bold.ttf","./pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf","./pdfjs/standard_fonts/LiberationSans-Italic.ttf","./pdfjs/standard_fonts/LiberationSans-Regular.ttf","./pdfjs/wasm/jbig2.wasm","./pdfjs/wasm/openjpeg.wasm","./pdfjs/wasm/qcms_bg.wasm"]
+const VERSION = "e63f9d580a25"
+const FILES = ["./apple-touch-icon.png","./assets/MapCanvas-BcOirl4O.js","./assets/RouteCanvas-CFKJR_j-.js","./assets/alegreya-latin-ext-wght-normal-Dfbk2pVl.woff2","./assets/alegreya-latin-wght-normal-D7reEAfU.woff2","./assets/full-kgfja8ii.js","./assets/index-Bz3uH__K.css","./assets/index-D4LoIJQT.js","./assets/map-style-Bp8PX4d-.css","./assets/map-style-Go7naVUR.js","./assets/maplibre-gl-worker-nLUNR9hF.js","./assets/pdf-Dtn7RWci.js","./assets/pdf.worker.min-B5Yc7dP4.mjs","./assets/rubik-latin-ext-wght-normal-CdgcdyM0.woff2","./assets/rubik-latin-wght-normal-BGr5iPY7.woff2","./assets/zxing_full-Dqvh9ZaH.wasm","./events/boat.jpg","./events/bus.jpg","./events/drinks.jpg","./events/event.jpg","./events/flight.jpg","./events/food.jpg","./events/free.jpg","./events/hotel.jpg","./events/museum.jpg","./events/shopping.jpg","./events/show.jpg","./events/sight.jpg","./events/tour.jpg","./events/train.jpg","./events/transfer.jpg","./icon-192.png","./icon-512.png","./icon-maskable.png","./icon.svg","./index.html","./manifest.webmanifest","./pdfjs/standard_fonts/FoxitDingbats.pfb","./pdfjs/standard_fonts/FoxitFixed.pfb","./pdfjs/standard_fonts/FoxitFixedBold.pfb","./pdfjs/standard_fonts/FoxitFixedBoldItalic.pfb","./pdfjs/standard_fonts/FoxitFixedItalic.pfb","./pdfjs/standard_fonts/FoxitSerif.pfb","./pdfjs/standard_fonts/FoxitSerifBold.pfb","./pdfjs/standard_fonts/FoxitSerifBoldItalic.pfb","./pdfjs/standard_fonts/FoxitSerifItalic.pfb","./pdfjs/standard_fonts/FoxitSymbol.pfb","./pdfjs/standard_fonts/LiberationSans-Bold.ttf","./pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf","./pdfjs/standard_fonts/LiberationSans-Italic.ttf","./pdfjs/standard_fonts/LiberationSans-Regular.ttf","./pdfjs/wasm/jbig2.wasm","./pdfjs/wasm/openjpeg.wasm","./pdfjs/wasm/qcms_bg.wasm"]
 const APP_CACHE = `app-${VERSION}`
 const TILE_CACHE = 'map-viewed'
 const TILE_HOST = 'tiles.openfreemap.org'
@@ -24,6 +24,14 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data === 'activate-update') self.skipWaiting()
+})
+
+// Tapping a “time to leave” message brings the app forward.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((open) => (open[0] ? open[0].focus() : self.clients.openWindow('./#today'))),
+  )
 })
 
 async function trimTiles(cache) {
